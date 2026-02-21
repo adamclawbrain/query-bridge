@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      width: 280px;
+      padding: 16px;
+      background: #1a1a2e;
+      color: #eee;
+    }
+    h1 { font-size: 16px; margin: 0 0 8px 0; color: #4CAF50; }
+    .status { 
+      background: #16213e; 
+      padding: 12px; 
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    .ready { color: #4CAF50; }
+    .not-ready { color: #FF9800; }
+    .endpoint { 
+      margin-top: 8px; 
+      padding: 8px; 
+      background: #0f0f23; 
+      border-radius: 4px;
+      font-size: 11px;
+      word-break: break-all;
+    }
+    code { color: #64B5F6; }
+  </style>
+</head>
+<body>
+  <h1>🌉 Query Bridge</h1>
+  <div class="status">
+    <div id="statusText">Checking...</div>
+    <div id="endpoint" class="endpoint" style="display:none">
+      Endpoint: <code id="endpointUrl"></code>
+    </div>
+  </div>
+  <script>
+    // Check if queryBridgeReady
+    setTimeout(() => {
+      const ready = window.queryBridgeReady && window.queryBridgeReady();
+      const endpoint = window.getGraphQLEndpoint && window.getGraphQLEndpoint();
+      
+      const statusEl = document.getElementById('statusText');
+      const endpointEl = document.getElementById('endpoint');
+      const endpointUrlEl = document.getElementById('endpointUrl');
+      
+      if (ready && endpoint) {
+        statusEl.innerHTML = '<span class="ready">✓ Ready</span><br>executeQuery() is available';
+        endpointEl.style.display = 'block';
+        endpointUrlEl.textContent = endpoint;
+      } else if (ready) {
+        statusEl.innerHTML = '<span class="ready">✓ Ready</span><br>No endpoint detected yet. Browse to a GraphQL site.';
+      } else {
+        statusEl.innerHTML = '<span class="not-ready">○ Not ready</span><br>Visit a GraphQL site first to detect endpoint.';
+      }
+    }, 500);
+  </script>
+</body>
+</html>
