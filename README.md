@@ -1,72 +1,119 @@
 # Query Bridge 🌉
 
-A Chrome extension that exposes a global `executeQuery()` function to execute GraphQL queries through the browser's authenticated session.
+Execute GraphQL queries through an authenticated browser session using Playwright or Puppeteer.
 
 ## Why?
 
-Sometimes you need to make GraphQL requests but don't want to deal with authentication tokens. If you already have a browser logged into the site, this extension lets you use that session to make queries.
+Sometimes you need to make GraphQL requests but don't want to deal with authentication tokens. If you have a browser logged into a site, this lets you use that session to make queries.
 
-## How It Works
+## Installation
 
-1. Install the extension in Chrome
-2. Visit a site that uses GraphQL (the extension detects the endpoint automatically)
-3. The extension injects `executeQuery()` into the page
-4. Use CDP (via Puppeteer/Playwright) to call the function
+```bash
+npm install playwright
+npm install puppeteer  # if using Puppeteer instead
+```
 
-## Usage via CDP
+## Usage with Playwright
 
 ```javascript
-// Using Playwright
-const result = await page.evaluate(async (query, variables) => {
-  return await window.executeQuery(query, variables);
-}, `
-  query {
-    me {
-      name
-      email
-    }
-  }
-`, {});
+const { chromium } = require('playwright');
+const { injectQueryBridge, executeQuery, getEndpoint } = require('./query-bridge');
 
-console.log(result);
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
+  
+  // Navigate to the site (you'll be logged in if you were already authenticated)
+  await page.goto('https://example.com');
+  
+  // Inject Query Bridge
+  await injectQueryBridge(page);
+  
+  // Optionally get the detected endpoint
+  const endpoint = await getEndpoint(page);
+  console.log('GraphQL endpoint:', endpoint);
+  
+  // Execute a query
+  const result = await executeQuery(page, `
+    query {
+      me {
+        name
+        email
+      }
+    }
+  `);
+  
+  console.log('Result:', result);
+  
+  await browser.close();
+})();
+```
+
+## Usage with Puppeteer
+
+```javascript
+const puppeteer = require('puppeteer');
+const { injectQueryBridge, executeQuery, getEndpoint } = require('./query-bridge');
+
+(async () => {
+  const browser = await puppeteer.launch({ headless: true });
+  const page = await browser.newPage();
+  
+  await page.goto('https://example.com');
+  await injectQueryBridge(page);
+  
+  const result = await executeQuery(page, `
+    query {
+      me { name }
+    }
+  `);
+  
+  console.log('Result:', result);
+  await browser.close();
+})();
 ```
 
 ## API
 
-### `window.executeQuery(query, variables, operationName)`
+### injectQueryBridge(page, customEndpoint?)
 
-- `query` (string): GraphQL query or mutation
-- `variables` (object, optional): Query variables
-- `operationName` (string, optional): Operation name
+Injects the Query Bridge into the page. Call this after navigating to the site.
+
+- `page` - Playwright Page or Puppeteer Page object
+- `customEndpoint` - Optional. If the GraphQL endpoint can't be detected automatically, provide it here.
+
+### executeQuery(page, query, variables?, operationName?)
+
+Executes a GraphQL query through the browser's session.
+
+- `page` - Playwright Page or Puppeteer Page object
+- `query` - GraphQL query string
+- `variables` - Optional object with query variables
+- `operationName` - Optional operation name
 
 Returns:
-```json
+```javascript
 {
-  "data": { ... },
-  "errors": null,
-  "status": 200
+  data: { ... },    // The GraphQL response data
+  errors: null,     // Any errors, or null if successful
+  status: 200      // HTTP status code
 }
 ```
 
-### `window.getGraphQLEndpoint()`
+### getEndpoint(page)
 
 Returns the detected GraphQL endpoint URL.
 
-### `window.queryBridgeReady()`
+## How It Works
 
-Returns `true` if the endpoint has been detected.
+1. Navigate to a site (browser session is authenticated)
+2. Inject Query Bridge - it detects the GraphQL endpoint by watching network requests
+3. Call `executeQuery()` - it makes requests using the browser's cookies/session
+4. Get results back
 
-## Installation
+## For Agents
 
-1. Open Chrome and go to `chrome://extensions/`
-2. Enable **Developer mode** (top right)
-3. Click **Load unpacked**
-4. Select the `query-bridge` folder
-
-## Requirements
-
-- The page must have made at least one GraphQL request for the extension to detect the endpoint
-- Use Chrome DevTools Protocol (CDP) to call the function from an external script
+This library lets an AI agent make authenticated GraphQL requests to any site. Just navigate to the site, inject, and query.
 
 ## License
 
